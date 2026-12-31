@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "photo-fp"
+version = "0.2.0"
+description = "Local contactless fingerprint extraction and matching research prototype (M2: capture & ridge enhancement; matching stub)"
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+license = { text = "Research Prototype (Internal - Verify before redistribution)" }
+dependencies = [
+    "opencv-python-headless>=4.8",
+    "numpy>=1.24",
+    "scipy>=1.11",
+    "scikit-image>=0.22",
+    "fastapi>=0.110",
+    "uvicorn>=0.27",
+    "python-multipart>=0.0.9",
+    "pydantic>=2.6",
+    "cryptography>=42.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "httpx>=0.27",
+]
+
+[project.scripts]
+photo-fp = "photo_fp.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"photo_fp.api" = ["templates/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"

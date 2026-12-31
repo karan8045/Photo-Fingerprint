@@ -1,0 +1,95 @@
+# =============================================================================
+# Photo-Fingerprint .gitignore
+# SECURITY: Never commit biometric images, templates, encryption keys,
+#           raw datasets, or logs containing biometric payloads.
+# =============================================================================
+
+# Python virtual environments & bytecode
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local secrets, environment variables, and encryption keys
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+secrets/
+keys/
+photo_fp.key
+*.enc
+*.enc.json
+
+# Biometric data, templates, datasets, and captured images
+data/
+datasets/
+samples/
+uploads/
+templates_store/
+storage/
+tmp/
+ruler_points.json
+summary.json
+auto_checks.json
+*.jpg
+*.jpeg
+*.jpe
+*.JPG
+*.JPEG
+*.png
+*.PNG
+*.bmp
+*.BMP
+*.dib
+*.tif
+*.tiff
+*.TIF
+*.TIFF
+*.dng
+*.DNG
+*.wsq
+*.webp
+*.WEBP
+*.heic
+*.HEIC
+*.heif
+*.raw
+*.min
+*.xyt
+*.tpl
+*.iso19794
+*.fmr
+*.ansi378
+
+# Logs and reports (may contain run metadata or debug artifacts)
+logs/
+*.log
+reports/
+artifacts/
+debug_outputs/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

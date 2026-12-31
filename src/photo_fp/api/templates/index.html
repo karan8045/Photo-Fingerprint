@@ -1,0 +1,889 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Photo-Fingerprint Research Prototype (M2)</title>
+  <style>
+    :root {
+      color-scheme: dark light;
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --surface: #0b1220;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-text: #082f49;
+      --warn-bg: #451a03;
+      --warn-border: #d97706;
+      --warn-text: #fde68a;
+      --ok-bg: #14532d;
+      --ok-border: #22c55e;
+      --ok-text: #bbf7d0;
+      --bad-bg: #7f1d1d;
+      --bad-text: #fecaca;
+      --neutral-bg: #334155;
+      --neutral-text: #e2e8f0;
+      --danger: #dc2626;
+      --code-bg: #0b1220;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f8fafc;
+        --panel: #ffffff;
+        --surface: #f1f5f9;
+        --border: #cbd5e1;
+        --text: #0f172a;
+        --muted: #475569;
+        --accent: #0284c7;
+        --accent-text: #ffffff;
+        --warn-bg: #fffbeb;
+        --warn-border: #d97706;
+        --warn-text: #92400e;
+        --ok-bg: #dcfce7;
+        --ok-border: #16a34a;
+        --ok-text: #166534;
+        --bad-bg: #fee2e2;
+        --bad-text: #991b1b;
+        --neutral-bg: #e2e8f0;
+        --neutral-text: #1e293b;
+        --danger: #dc2626;
+        --code-bg: #f1f5f9;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    main { max-width: 1180px; margin: 0 auto; }
+    h1 { margin: 0 0 8px 0; font-size: 1.55rem; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    h2 { margin: 0 0 12px 0; font-size: 1.15rem; }
+    .notice {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin: 14px 0 20px;
+      font-size: 0.92rem;
+    }
+    .notice ul { margin: 6px 0 0 18px; padding: 0; }
+    .notice li { margin: 4px 0; }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+    label { display: block; margin: 10px 0 4px; font-weight: 600; font-size: 0.88rem; }
+    input[type="text"], input[type="number"], input[type="file"], select {
+      width: 100%;
+      max-width: 480px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
+    .checkbox-row label { margin: 0; font-weight: 400; font-size: 0.9rem; cursor: pointer; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+    button {
+      background: var(--accent);
+      color: var(--accent-text);
+      border: none;
+      border-radius: 6px;
+      padding: 9px 16px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    button.secondary {
+      background: var(--neutral-bg);
+      color: var(--neutral-text);
+      font-weight: 600;
+      padding: 7px 12px;
+      font-size: 0.84rem;
+    }
+    button.danger {
+      background: var(--danger);
+      color: #ffffff;
+      padding: 4px 10px;
+      font-size: 0.8rem;
+    }
+    details.ruler-box {
+      margin: 14px 0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      padding: 10px 14px;
+    }
+    details.ruler-box > summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92rem;
+      user-select: none;
+    }
+    .ruler-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .ruler-grid label { margin-top: 0; font-size: 0.8rem; }
+    .ruler-grid input[type="number"] { max-width: 100%; }
+    .canvas-wrap {
+      margin-top: 12px;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      padding: 10px;
+      text-align: center;
+    }
+    #ruler-canvas {
+      max-width: 100%;
+      height: auto;
+      display: none;
+      margin: 0 auto;
+      cursor: crosshair;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+    .ruler-stats {
+      margin-top: 8px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      vertical-align: middle;
+    }
+    .badge.ok, .badge.calibrated {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border: 1px solid var(--ok-border);
+    }
+    .badge.stub, .badge.warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border: 1px solid var(--warn-border);
+    }
+    .badge.rejected { background: var(--bad-bg); color: var(--bad-text); }
+    .badge.neutral { background: var(--neutral-bg); color: var(--neutral-text); }
+    .summary-bar {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: none;
+    }
+    .summary-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .summary-meta {
+      font-size: 0.86rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .stage-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .stage-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .stage-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+      font-size: 0.84rem;
+    }
+    .stage-card img {
+      width: 100%;
+      border-radius: 4px;
+      background: #000;
+      object-fit: contain;
+      max-height: 280px;
+    }
+    .stage-card details { font-size: 0.78rem; color: var(--muted); }
+    .stage-card details summary { cursor: pointer; }
+    pre {
+      background: var(--code-bg);
+      padding: 10px;
+      border-radius: 6px;
+      overflow-x: auto;
+      font-size: 0.8rem;
+      border: 1px solid var(--border);
+      margin: 6px 0 0;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84em;
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .compare-controls {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+  </style>
+</head>
+<body>
+<main>
+  <h1>
+    Photo-Fingerprint Research Prototype
+    <span class="badge ok">M2: Capture &amp; Enhancement</span>
+    <span class="badge stub">Matching: stub (not_implemented)</span>
+  </h1>
+  <p class="muted">100% local processing (127.0.0.1). No biometric data is transmitted externally. Stored templates are AES-256-GCM encrypted at rest.</p>
+
+  <div class="notice">
+    <strong>Important Notices:</strong>
+    <ul>
+      <li><strong>No Liveness Detection:</strong> Anti-spoofing / presentation attack detection is <strong>NOT implemented yet</strong> (<code>liveness_detection_implemented: false</code>). Do not use for authentication or access control.</li>
+      <li><strong>Matching Not Implemented:</strong> Capture QC/segmentation and ridge enhancement/500 PPI scaling are real M2 stages, while minutiae extraction and <strong>matching are still a stub returning <code>not_implemented</code></strong> until M3.</li>
+      <li><strong>Consent Only:</strong> Upload only photos of your own fingers (with explicit consent) or properly licensed public datasets.</li>
+    </ul>
+  </div>
+
+  <section class="panel">
+    <h2>1. Extract Template (Stages 2 &rarr; 3 &rarr; 4)</h2>
+    <form id="extract-form">
+      <label for="file">Consented finger photo (PNG/JPG/BMP/TIFF)</label>
+      <input id="file" name="file" type="file" accept="image/*" required />
+
+      <label for="label">Optional non-PII label (encrypted inside ciphertext only)</label>
+      <input id="label" name="label" type="text" placeholder="e.g. right_index_sample_1" maxlength="64" />
+
+      <details class="ruler-box" id="ruler-details">
+        <summary>Optional: Manual 2-Point Ruler Calibration (local browser canvas clicker)</summary>
+        <p class="muted" style="margin: 8px 0 0;">
+          If your photo includes a ruler or scale bar, click two known marks on the preview canvas below
+          (100% client-side, zero network calls) to auto-fill original pixel coordinates <code>(x1, y1)</code>
+          and <code>(x2, y2)</code>, then enter the real distance in millimeters.
+          Leave all fields blank to fall back to automatic calibration / ridge-spacing estimation.
+        </p>
+
+        <div class="canvas-wrap">
+          <div id="canvas-placeholder" class="muted">Select a finger photo above to enable interactive 2-point ruler clicking.</div>
+          <canvas id="ruler-canvas"></canvas>
+          <div class="ruler-stats" id="ruler-stats">
+            <span id="ruler-hint">Click point 1 (P1) on the ruler after loading an image.</span>
+            <span id="ruler-img-dims"></span>
+            <span id="ruler-computed"></span>
+          </div>
+          <div class="actions" style="justify-content: center; margin-top: 8px;">
+            <button type="button" class="secondary" id="clear-points-btn">Clear Points</button>
+            <button type="button" class="secondary" id="reset-ruler-btn">Reset All Calibration</button>
+          </div>
+        </div>
+
+        <div class="ruler-grid">
+          <div>
+            <label for="ruler_x1">Point 1 X (px)</label>
+            <input id="ruler_x1" name="ruler_x1" type="number" step="any" placeholder="e.g. 120" />
+          </div>
+          <div>
+            <label for="ruler_y1">Point 1 Y (px)</label>
+            <input id="ruler_y1" name="ruler_y1" type="number" step="any" placeholder="e.g. 400" />
+          </div>
+          <div>
+            <label for="ruler_x2">Point 2 X (px)</label>
+            <input id="ruler_x2" name="ruler_x2" type="number" step="any" placeholder="e.g. 320" />
+          </div>
+          <div>
+            <label for="ruler_y2">Point 2 Y (px)</label>
+            <input id="ruler_y2" name="ruler_y2" type="number" step="any" placeholder="e.g. 400" />
+          </div>
+          <div>
+            <label for="ruler_mm">Known distance (mm)</label>
+            <input id="ruler_mm" name="ruler_mm" type="number" step="any" min="0.0001" placeholder="e.g. 10" />
+          </div>
+        </div>
+      </details>
+
+      <div class="checkbox-row">
+        <input id="consent" name="consent" type="checkbox" required />
+        <label for="consent">I confirm this image is of my own finger (or a properly licensed dataset) and I consent to local processing.</label>
+      </div>
+
+      <div class="checkbox-row">
+        <input id="save" name="save" type="checkbox" checked />
+        <label for="save">Encrypt &amp; save template locally (AES-256-GCM)</label>
+      </div>
+
+      <div class="actions">
+        <button type="submit" id="extract-btn">Run Extract Pipeline</button>
+        <span id="extract-status-text" class="muted"></span>
+      </div>
+    </form>
+
+    <div id="extract-summary" class="summary-bar">
+      <div class="summary-badges" id="summary-badges"></div>
+      <div class="summary-meta" id="summary-meta"></div>
+    </div>
+
+    <div id="stages-container" class="stage-grid"></div>
+  </section>
+
+  <section class="panel">
+    <h2>2. Encrypted Templates &amp; Comparison (Stub: <code>not_implemented</code>)</h2>
+    <p class="muted" style="margin-top: 0;">
+      Template comparison is currently a placeholder stub returning <code>not_implemented</code> until Milestone M3.
+      No liveness verification is performed.
+    </p>
+    <div class="actions" style="margin-top: 0;">
+      <button type="button" class="secondary" id="refresh-btn">Refresh List</button>
+    </div>
+    <table id="templates-table">
+      <thead>
+        <tr>
+          <th>Template ID</th>
+          <th>Created (UTC)</th>
+          <th>Algorithm</th>
+          <th>Key ID</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <div class="compare-controls">
+      <div>
+        <label for="tpl-a">Template A</label>
+        <select id="tpl-a"></select>
+      </div>
+      <div>
+        <label for="tpl-b">Template B</label>
+        <select id="tpl-b"></select>
+      </div>
+      <div>
+        <button type="button" id="compare-btn">Compare Templates (Stub: not_implemented)</button>
+      </div>
+    </div>
+    <pre id="compare-output" style="display:none; margin-top: 12px;"></pre>
+  </section>
+</main>
+
+<script>
+  (function () {
+    'use strict';
+
+    const fileInput = document.getElementById('file');
+    const canvas = document.getElementById('ruler-canvas');
+    const ctx = canvas.getContext('2d');
+    const canvasPlaceholder = document.getElementById('canvas-placeholder');
+    const rulerHint = document.getElementById('ruler-hint');
+    const rulerImgDims = document.getElementById('ruler-img-dims');
+    const rulerComputed = document.getElementById('ruler-computed');
+
+    const x1Input = document.getElementById('ruler_x1');
+    const y1Input = document.getElementById('ruler_y1');
+    const x2Input = document.getElementById('ruler_x2');
+    const y2Input = document.getElementById('ruler_y2');
+    const mmInput = document.getElementById('ruler_mm');
+
+    let loadedImage = null;
+    let objectUrl = null;
+    let clickStage = 0; // 0 = waiting for P1, 1 = waiting for P2
+
+    function makeBadge(text, cls) {
+      const span = document.createElement('span');
+      span.className = `badge ${cls}`;
+      span.textContent = text;
+      return span;
+    }
+
+    function readFinite(el) {
+      const raw = el.value.trim();
+      if (!raw) return null;
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : NaN;
+    }
+
+    function updateRulerReadout() {
+      const x1 = readFinite(x1Input);
+      const y1 = readFinite(y1Input);
+      const x2 = readFinite(x2Input);
+      const y2 = readFinite(y2Input);
+      const mm = readFinite(mmInput);
+
+      const vals = [x1, y1, x2, y2, mm];
+      const hasAny = vals.some((v) => v !== null);
+      if (!hasAny) {
+        rulerComputed.textContent = '';
+        return;
+      }
+      if (vals.some((v) => Number.isNaN(v))) {
+        rulerComputed.textContent = 'Invalid number in calibration fields.';
+        return;
+      }
+      if (x1 !== null && y1 !== null && x2 !== null && y2 !== null) {
+        const pxDist = Math.hypot(x2 - x1, y2 - y1);
+        if (pxDist <= 0) {
+          rulerComputed.textContent = 'P1 and P2 must be distinct points (px > 0).';
+          return;
+        }
+        if (mm !== null && mm > 0) {
+          const ppi = (pxDist / mm) * 25.4;
+          rulerComputed.textContent = `Span: ${pxDist.toFixed(1)} px | Scale: ${ppi.toFixed(1)} PPI`;
+        } else if (mm !== null && mm <= 0) {
+          rulerComputed.textContent = `Span: ${pxDist.toFixed(1)} px | ruler_mm must be > 0.`;
+        } else {
+          rulerComputed.textContent = `Span: ${pxDist.toFixed(1)} px (enter distance in mm to compute PPI).`;
+        }
+      } else {
+        rulerComputed.textContent = 'Calibration incomplete: fill all 5 fields or reset.';
+      }
+    }
+
+    function drawRulerCanvas() {
+      if (!loadedImage) {
+        canvas.style.display = 'none';
+        canvasPlaceholder.style.display = 'block';
+        return;
+      }
+      const natW = loadedImage.naturalWidth;
+      const natH = loadedImage.naturalHeight;
+      const maxDisplayW = 900;
+      const scale = Math.min(1, maxDisplayW / Math.max(natW, 1));
+      const dispW = Math.max(1, Math.round(natW * scale));
+      const dispH = Math.max(1, Math.round(natH * scale));
+
+      canvas.width = dispW;
+      canvas.height = dispH;
+      canvas.style.display = 'block';
+      canvasPlaceholder.style.display = 'none';
+
+      ctx.clearRect(0, 0, dispW, dispH);
+      ctx.drawImage(loadedImage, 0, 0, dispW, dispH);
+
+      const x1 = readFinite(x1Input);
+      const y1 = readFinite(y1Input);
+      const x2 = readFinite(x2Input);
+      const y2 = readFinite(y2Input);
+
+      const toDispX = (x) => (x / natW) * dispW;
+      const toDispY = (y) => (y / natH) * dispH;
+
+      const drawMarker = (dx, dy, color, label) => {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(dx - 9, dy);
+        ctx.lineTo(dx + 9, dy);
+        ctx.moveTo(dx, dy - 9);
+        ctx.lineTo(dx, dy + 9);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(dx, dy, 4, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillStyle = 'rgba(0,0,0,0.75)';
+        ctx.fillRect(dx + 8, dy - 18, 28, 16);
+        ctx.fillStyle = color;
+        ctx.fillText(label, dx + 12, dy - 6);
+        ctx.restore();
+      };
+
+      const hasP1 = x1 !== null && y1 !== null && Number.isFinite(x1) && Number.isFinite(y1);
+      const hasP2 = x2 !== null && y2 !== null && Number.isFinite(x2) && Number.isFinite(y2);
+
+      if (hasP1 && hasP2) {
+        const dx1 = toDispX(x1);
+        const dy1 = toDispY(y1);
+        const dx2 = toDispX(x2);
+        const dy2 = toDispY(y2);
+        ctx.save();
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(dx1, dy1);
+        ctx.lineTo(dx2, dy2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (hasP1) drawMarker(toDispX(x1), toDispY(y1), '#38bdf8', 'P1');
+      if (hasP2) drawMarker(toDispX(x2), toDispY(y2), '#4ade80', 'P2');
+
+      updateRulerReadout();
+    }
+
+    fileInput.addEventListener('change', () => {
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+        objectUrl = null;
+      }
+      loadedImage = null;
+      clickStage = 0;
+
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) {
+        rulerImgDims.textContent = '';
+        rulerHint.textContent = 'Click point 1 (P1) on the ruler after loading an image.';
+        drawRulerCanvas();
+        return;
+      }
+
+      objectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        loadedImage = img;
+        rulerImgDims.textContent = `Original: ${img.naturalWidth} × ${img.naturalHeight} px`;
+        rulerHint.textContent = 'Click point 1 (P1) on the ruler.';
+        drawRulerCanvas();
+      };
+      img.onerror = () => {
+        loadedImage = null;
+        rulerImgDims.textContent = '';
+        rulerHint.textContent = 'Preview unavailable in browser for this format; you can still type coordinates manually.';
+        drawRulerCanvas();
+      };
+      img.src = objectUrl;
+    });
+
+    canvas.addEventListener('click', (ev) => {
+      if (!loadedImage) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const px = ((ev.clientX - rect.left) / rect.width) * loadedImage.naturalWidth;
+      const py = ((ev.clientY - rect.top) / rect.height) * loadedImage.naturalHeight;
+      const rx = Math.max(0, Math.min(loadedImage.naturalWidth, px));
+      const ry = Math.max(0, Math.min(loadedImage.naturalHeight, py));
+
+      if (clickStage === 0) {
+        x1Input.value = rx.toFixed(1);
+        y1Input.value = ry.toFixed(1);
+        x2Input.value = '';
+        y2Input.value = '';
+        clickStage = 1;
+        rulerHint.textContent = `P1 set (${rx.toFixed(1)}, ${ry.toFixed(1)}). Now click point 2 (P2).`;
+      } else {
+        x2Input.value = rx.toFixed(1);
+        y2Input.value = ry.toFixed(1);
+        clickStage = 0;
+        rulerHint.textContent = `P2 set (${rx.toFixed(1)}, ${ry.toFixed(1)}). Enter distance in mm (click again to restart).`;
+      }
+      drawRulerCanvas();
+    });
+
+    [x1Input, y1Input, x2Input, y2Input, mmInput].forEach((el) => {
+      el.addEventListener('input', drawRulerCanvas);
+    });
+
+    document.getElementById('clear-points-btn').addEventListener('click', () => {
+      x1Input.value = '';
+      y1Input.value = '';
+      x2Input.value = '';
+      y2Input.value = '';
+      clickStage = 0;
+      rulerHint.textContent = loadedImage
+        ? 'Click point 1 (P1) on the ruler.'
+        : 'Click point 1 (P1) on the ruler after loading an image.';
+      drawRulerCanvas();
+    });
+
+    document.getElementById('reset-ruler-btn').addEventListener('click', () => {
+      x1Input.value = '';
+      y1Input.value = '';
+      x2Input.value = '';
+      y2Input.value = '';
+      mmInput.value = '';
+      clickStage = 0;
+      rulerHint.textContent = loadedImage
+        ? 'Click point 1 (P1) on the ruler.'
+        : 'Click point 1 (P1) on the ruler after loading an image.';
+      drawRulerCanvas();
+    });
+
+    async function loadTemplates() {
+      const res = await fetch('/api/v1/templates');
+      const data = await res.json();
+      const tbody = document.querySelector('#templates-table tbody');
+      const selA = document.getElementById('tpl-a');
+      const selB = document.getElementById('tpl-b');
+      tbody.innerHTML = '';
+      selA.innerHTML = '';
+      selB.innerHTML = '';
+
+      for (const item of (data.templates || [])) {
+        const tr = document.createElement('tr');
+
+        const tdId = document.createElement('td');
+        const codeId = document.createElement('code');
+        codeId.textContent = item.template_id;
+        tdId.appendChild(codeId);
+
+        const tdCreated = document.createElement('td');
+        tdCreated.textContent = item.created_at_utc;
+
+        const tdAlgo = document.createElement('td');
+        tdAlgo.textContent = item.algorithm;
+
+        const tdKey = document.createElement('td');
+        const codeKey = document.createElement('code');
+        codeKey.textContent = item.key_id;
+        tdKey.appendChild(codeKey);
+
+        const tdAct = document.createElement('td');
+        const delBtn = document.createElement('button');
+        delBtn.className = 'danger';
+        delBtn.type = 'button';
+        delBtn.textContent = 'Delete';
+        delBtn.addEventListener('click', async () => {
+          await fetch(`/api/v1/templates/${encodeURIComponent(item.template_id)}`, { method: 'DELETE' });
+          await loadTemplates();
+        });
+        tdAct.appendChild(delBtn);
+
+        tr.append(tdId, tdCreated, tdAlgo, tdKey, tdAct);
+        tbody.appendChild(tr);
+
+        selA.add(new Option(item.template_id, item.template_id));
+        selB.add(new Option(item.template_id, item.template_id));
+      }
+    }
+
+    function appendRulerFields(formData) {
+      const pairs = [
+        ['ruler_x1', x1Input.value.trim()],
+        ['ruler_y1', y1Input.value.trim()],
+        ['ruler_x2', x2Input.value.trim()],
+        ['ruler_y2', y2Input.value.trim()],
+        ['ruler_mm', mmInput.value.trim()],
+      ];
+      const provided = pairs.filter(([, v]) => v !== '');
+      if (provided.length === 0) {
+        return { ok: true };
+      }
+      if (provided.length < 5) {
+        return {
+          ok: false,
+          message: 'Manual ruler calibration requires all five fields (x1, y1, x2, y2, mm) or leave all blank.',
+        };
+      }
+      const nums = pairs.map(([, v]) => Number(v));
+      if (nums.some((n) => !Number.isFinite(n))) {
+        return { ok: false, message: 'All ruler calibration values must be finite numbers.' };
+      }
+      if (nums[4] <= 0) {
+        return { ok: false, message: 'Known distance (ruler_mm) must be > 0.' };
+      }
+      if (Math.hypot(nums[2] - nums[0], nums[3] - nums[1]) <= 0) {
+        return { ok: false, message: 'Ruler points P1 and P2 must have positive pixel distance.' };
+      }
+      for (const [k, v] of pairs) {
+        formData.append(k, v);
+      }
+      return { ok: true };
+    }
+
+    function renderSummaryError(message) {
+      const summary = document.getElementById('extract-summary');
+      const badges = document.getElementById('summary-badges');
+      const meta = document.getElementById('summary-meta');
+      summary.style.display = 'block';
+      badges.innerHTML = '';
+      meta.innerHTML = '';
+      badges.appendChild(makeBadge('ERROR', 'rejected'));
+      const msg = document.createElement('span');
+      msg.textContent = message;
+      meta.appendChild(msg);
+    }
+
+    document.getElementById('extract-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const consentEl = document.getElementById('consent');
+      if (!consentEl.checked) {
+        renderSummaryError('Explicit consent checkbox must be checked before extracting.');
+        return;
+      }
+      if (!fileInput.files.length) {
+        renderSummaryError('Please select a finger photo first.');
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('file', fileInput.files[0]);
+      formData.append('consent', 'true');
+      formData.append('save', document.getElementById('save').checked ? 'true' : 'false');
+      const label = document.getElementById('label').value.trim();
+      if (label) formData.append('label', label);
+
+      const rulerCheck = appendRulerFields(formData);
+      if (!rulerCheck.ok) {
+        renderSummaryError(rulerCheck.message);
+        return;
+      }
+
+      const btn = document.getElementById('extract-btn');
+      const statusText = document.getElementById('extract-status-text');
+      const stagesDiv = document.getElementById('stages-container');
+      stagesDiv.innerHTML = '';
+      btn.disabled = true;
+      statusText.textContent = 'Running local pipeline...';
+
+      try {
+        const res = await fetch('/api/v1/extract', { method: 'POST', body: formData });
+        const data = await res.json();
+
+        if (!res.ok) {
+          const detailMsg = data && data.detail
+            ? (typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail))
+            : JSON.stringify(data);
+          renderSummaryError(detailMsg);
+          return;
+        }
+
+        const summary = document.getElementById('extract-summary');
+        const badges = document.getElementById('summary-badges');
+        const meta = document.getElementById('summary-meta');
+        summary.style.display = 'block';
+        badges.innerHTML = '';
+        meta.innerHTML = '';
+
+        const statusCls = data.status === 'ok' ? 'ok' : (data.status === 'rejected' ? 'rejected' : 'stub');
+        badges.appendChild(makeBadge(`STATUS: ${String(data.status).toUpperCase()}`, statusCls));
+
+        const ppiSource = data.ppi_source || 'unknown';
+        const ppiLabel = data.estimated_ppi != null ? `${data.estimated_ppi} PPI` : 'n/a';
+        if (ppiSource === 'ruler_manual' || ppiSource === 'ruler_auto') {
+          badges.appendChild(makeBadge(`CALIBRATED: ${ppiSource} (${ppiLabel})`, 'calibrated'));
+        } else {
+          badges.appendChild(makeBadge(`PPI source: ${ppiSource} (${ppiLabel})`, 'neutral'));
+        }
+
+        if (data.ridge_spacing_fallback_used) {
+          badges.appendChild(makeBadge('WARNING: ridge-spacing fallback used', 'warn'));
+        }
+
+        if (data.liveness_detection_implemented === false) {
+          badges.appendChild(makeBadge('No Liveness Detection', 'warn'));
+        }
+
+        const items = [
+          `Quality: ${data.quality_score}`,
+          `Estimated PPI: ${ppiLabel}`,
+          `Rejections: ${(data.rejection_reasons || []).join(', ') || 'none'}`,
+          `Minutiae: ${data.minutiae_count}`,
+          `Backend: ${data.extraction_backend || 'none'}`,
+          `Template ID: ${data.template_id || 'not created'}`,
+        ];
+        for (const text of items) {
+          const span = document.createElement('span');
+          span.textContent = text;
+          meta.appendChild(span);
+        }
+
+        for (const s of (data.stages || [])) {
+          const card = document.createElement('div');
+          card.className = 'stage-card';
+
+          const header = document.createElement('div');
+          header.className = 'stage-card-header';
+          const title = document.createElement('strong');
+          title.textContent = s.name;
+          const sCls = s.status === 'ok' ? 'ok' : (s.status === 'rejected' ? 'rejected' : 'stub');
+          header.append(title, makeBadge(s.status, sCls));
+          card.appendChild(header);
+
+          const desc = document.createElement('div');
+          desc.className = 'muted';
+          desc.style.fontSize = '0.8rem';
+          desc.textContent = s.description || '';
+          card.appendChild(desc);
+
+          if (s.preview_data_url) {
+            const img = document.createElement('img');
+            img.src = s.preview_data_url;
+            img.alt = s.name;
+            card.appendChild(img);
+          }
+
+          if (s.metadata && Object.keys(s.metadata).length > 0) {
+            const det = document.createElement('details');
+            const sum = document.createElement('summary');
+            sum.textContent = 'Metadata';
+            const pre = document.createElement('pre');
+            pre.textContent = JSON.stringify(s.metadata, null, 2);
+            det.append(sum, pre);
+            card.appendChild(det);
+          }
+
+          stagesDiv.appendChild(card);
+        }
+
+        await loadTemplates();
+      } catch (err) {
+        renderSummaryError(err && err.message ? err.message : 'Request failed.');
+      } finally {
+        btn.disabled = false;
+        statusText.textContent = '';
+      }
+    });
+
+    document.getElementById('refresh-btn').addEventListener('click', loadTemplates);
+
+    document.getElementById('compare-btn').addEventListener('click', async () => {
+      const a = document.getElementById('tpl-a').value;
+      const b = document.getElementById('tpl-b').value;
+      const out = document.getElementById('compare-output');
+      if (!a || !b) return;
+      const res = await fetch('/api/v1/compare', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ template_a_id: a, template_b_id: b }),
+      });
+      const data = await res.json();
+      out.style.display = 'block';
+      out.textContent = JSON.stringify(data, null, 2);
+    });
+
+    loadTemplates();
+  })();
+</script>
+</body>
+</html>
